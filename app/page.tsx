@@ -143,6 +143,19 @@ function clamp(val: number, min: number, max: number) {
   return Math.min(max, Math.max(min, val));
 }
 
+function dataUrlToBlob(dataUrl: string): Blob {
+  const parts = dataUrl.split(",");
+  const mimeMatch = parts[0]?.match(/:(.*?);/);
+  const mime = mimeMatch ? mimeMatch[1] : "image/png";
+  const byteString = atob(parts[1] || "");
+  const arrayBuffer = new ArrayBuffer(byteString.length);
+  const intArray = new Uint8Array(arrayBuffer);
+  for (let i = 0; i < byteString.length; i += 1) {
+    intArray[i] = byteString.charCodeAt(i);
+  }
+  return new Blob([intArray], { type: mime });
+}
+
 async function optimizeImageFile(file: File, maxDimension = 900): Promise<string> {
   const objectUrl = URL.createObjectURL(file);
   try {
@@ -351,13 +364,50 @@ export default function HomePage() {
         backgroundColor: "#FFFFFF",
       });
 
+      const blob = dataUrlToBlob(dataUrl);
+      const fileName = `2026-yuree-recap-${displayNickname}.png`;
+      const ua = navigator.userAgent || "";
+      const isInAppBrowser =
+        /KAKAOTALK|Instagram|FBAN|FBAV|Line|NAVER/i.test(ua);
+      const isMobile = /iPhone|iPad|iPod|Android/i.test(ua);
+
+      if (isMobile && typeof navigator.share === "function") {
+        const shareFile = new File([blob], fileName, { type: "image/png" });
+        const shareData = { files: [shareFile], title: fileName };
+        if (!navigator.canShare || navigator.canShare(shareData)) {
+          try {
+            await navigator.share(shareData);
+            return;
+          } catch (shareErr) {
+            if (
+              shareErr instanceof Error &&
+              shareErr.name === "AbortError"
+            ) {
+              return;
+            }
+          }
+        }
+      }
+
+      if (isInAppBrowser) {
+        alert(
+          "카카오톡·인스타그램 등 앱 내 브라우저에서는 다운로드가 제한될 수 있습니다. 우측 하단/상단 메뉴에서 'Safari 또는 Chrome으로 열기'를 선택한 뒤 저장해 주세요."
+        );
+      }
+
+      const objectUrl = URL.createObjectURL(blob);
       const link = document.createElement("a");
-      link.download = `2026-yuree-recap-${displayNickname}.png`;
-      link.href = dataUrl;
+      link.download = fileName;
+      link.href = objectUrl;
+      document.body.appendChild(link);
       link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
     } catch (error) {
       console.error("이미지 저장 오류:", error);
-      alert("이미지 저장 중 오류가 발생했습니다. 다시 시도해 주세요.");
+      alert(
+        "이미지 저장 중 오류가 발생했습니다. Safari 또는 Chrome 브라우저에서 다시 시도해 주세요."
+      );
     } finally {
       setIsSaving(false);
     }
@@ -594,6 +644,10 @@ export default function HomePage() {
             <Download className="w-4 h-4" />
             <span>{isSaving ? "이미지 생성 중..." : "결산 이미지 저장하기"}</span>
           </button>
+
+          <p className="text-center text-[11px] text-[#8A8A85]">
+            저장 안 될 시 Safari·Chrome 등 외부 브라우저로 열어 저장해 주세요.
+          </p>
         </div>
       </div>
 
