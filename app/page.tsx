@@ -585,11 +585,11 @@ export default function HomePage() {
                     )}
                   </div>
 
-                  {/* 하단 중앙 알약(Pill) 태그 */}
-                  <div className="absolute bottom-0 left-1/2 -translate-x-1/2 z-10 max-w-[92%]">
-                    <span className="inline-block truncate max-w-full rounded-full bg-[#FFFFFF] border border-[#222222] px-2.5 sm:px-3 py-[2px] text-[9px] sm:text-[10.5px] font-semibold text-[#1A1A1A]">
+                  {/* 하단 중앙 알약(Pill) 태그 — transform 없이 flex 정렬로 잔상 원천 차단 */}
+                  <div className="absolute bottom-0 inset-x-0 z-10 flex justify-center pointer-events-none">
+                    <div className="rounded-full bg-[#FFFFFF] border border-[#222222] px-2.5 sm:px-3 py-[2px] text-[9px] sm:text-[10.5px] font-semibold text-[#1A1A1A] whitespace-nowrap leading-tight">
                       {item.tag}
-                    </span>
+                    </div>
                   </div>
                 </div>
 
