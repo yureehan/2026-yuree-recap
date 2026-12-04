@@ -651,9 +651,9 @@ export default function HomePage() {
             ))}
           </div>
 
-          {/* 카드 하단 푸터 (한 줄 소감 + @_yureehan) */}
-          <div className="mt-6 pt-3.5 border-t border-[#ECECEA] flex items-center justify-between gap-3 text-[10px] sm:text-[11px] text-[#7A7A76]">
-            <p className="truncate">
+          {/* 카드 하단 푸터 (한 줄 소감 줄바꿈 허용 + @_yureehan) */}
+          <div className="mt-6 pt-3.5 border-t border-[#ECECEA] flex items-end justify-between gap-3 text-[10px] sm:text-[11px] text-[#7A7A76]">
+            <p className="flex-1 text-left break-keep leading-relaxed">
               {footerNote.trim() || DEFAULT_FOOTER_MESSAGE}
             </p>
             <span className="shrink-0 font-medium text-[#9A9A95]">
