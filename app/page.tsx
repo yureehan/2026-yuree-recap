@@ -523,7 +523,9 @@ export default function HomePage() {
         {/* ========== 실제 PNG 이미지로 저장되는 결과 카드 영역 ========== */}
         <div
           ref={cardRef}
-          className="w-full bg-[#FFFFFF] border border-[#E2E2E0] rounded-[24px] px-4 sm:px-7 pt-10 sm:pt-11 pb-6 shadow-[0_8px_30px_rgba(26,26,26,0.04)]"
+          className={`w-full bg-[#FFFFFF] border border-[#E2E2E0] rounded-[24px] px-4 sm:px-7 pt-10 sm:pt-11 pb-6 ${
+            isSaving ? "shadow-none" : "shadow-[0_8px_30px_rgba(26,26,26,0.04)]"
+          }`}
         >
           {/* 카드 헤더: 2026 {닉네임}'s 덕질결산 + 최유리 로고 */}
           <div className="flex flex-col items-center text-center mb-7 sm:mb-8">
@@ -585,7 +587,7 @@ export default function HomePage() {
 
                   {/* 하단 중앙 알약(Pill) 태그 */}
                   <div className="absolute bottom-0 left-1/2 -translate-x-1/2 z-10 max-w-[92%]">
-                    <span className="inline-block truncate max-w-full rounded-full bg-[#FFFFFF] border border-[#222222] px-2.5 sm:px-3 py-[2px] text-[9px] sm:text-[10.5px] font-semibold text-[#1A1A1A] shadow-[0_1px_4px_rgba(0,0,0,0.05)]">
+                    <span className="inline-block truncate max-w-full rounded-full bg-[#FFFFFF] border border-[#222222] px-2.5 sm:px-3 py-[2px] text-[9px] sm:text-[10.5px] font-semibold text-[#1A1A1A]">
                       {item.tag}
                     </span>
                   </div>
