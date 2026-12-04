@@ -143,6 +143,40 @@ function clamp(val: number, min: number, max: number) {
   return Math.min(max, Math.max(min, val));
 }
 
+async function optimizeImageFile(file: File, maxDimension = 900): Promise<string> {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = objectUrl;
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error("이미지 로드 실패"));
+    });
+
+    const width = img.naturalWidth || img.width;
+    const height = img.naturalHeight || img.height;
+    const scale = Math.min(1, maxDimension / Math.max(width, height));
+    const targetW = Math.max(1, Math.round(width * scale));
+    const targetH = Math.max(1, Math.round(height * scale));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      throw new Error("캔버스 초기화 실패");
+    }
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, 0, targetW, targetH);
+    ctx.drawImage(img, 0, 0, targetW, targetH);
+
+    return canvas.toDataURL("image/jpeg", 0.85);
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 export default function HomePage() {
   const [step, setStep] = useState<"intro" | "recap">("intro");
   const [nickname, setNickname] = useState("");
@@ -177,33 +211,50 @@ export default function HomePage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const handleImageUpload = (
+  const handleImageUpload = async (
     id: number,
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setItems((prev) =>
-          prev.map((item) =>
-            item.id === id
-              ? {
-                  ...item,
-                  imageUrl: reader.result as string,
-                  posX: 50,
-                  posY: 50,
-                  scale: 1,
-                }
-              : item
-          )
-        );
-      }
-    };
-    reader.readAsDataURL(file);
-    e.target.value = "";
+    try {
+      const optimizedUrl = await optimizeImageFile(file, 900);
+      setItems((prev) =>
+        prev.map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                imageUrl: optimizedUrl,
+                posX: 50,
+                posY: 50,
+                scale: 1,
+              }
+            : item
+        )
+      );
+    } catch {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === "string") {
+          setItems((prev) =>
+            prev.map((item) =>
+              item.id === id
+                ? {
+                    ...item,
+                    imageUrl: reader.result as string,
+                    posX: 50,
+                    posY: 50,
+                    scale: 1,
+                  }
+                : item
+            )
+          );
+        }
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
   const handleUpdateItemField = (
@@ -273,11 +324,30 @@ export default function HomePage() {
     try {
       setIsSaving(true);
       setEditingId(null);
-      await new Promise((resolve) => setTimeout(resolve, 120));
+      await new Promise((resolve) => setTimeout(resolve, 150));
+
+      const imgs = Array.from(cardRef.current.querySelectorAll("img"));
+      await Promise.all(
+        imgs.map(async (img) => {
+          if (!img.complete) {
+            await new Promise((res) => {
+              img.addEventListener("load", res, { once: true });
+              img.addEventListener("error", res, { once: true });
+            });
+          }
+          if (typeof img.decode === "function") {
+            try {
+              await img.decode();
+            } catch {
+              // 디코드 실패 시에도 캡처 진행
+            }
+          }
+        })
+      );
 
       const dataUrl = await toPng(cardRef.current, {
         cacheBust: true,
-        pixelRatio: 3,
+        pixelRatio: 2,
         backgroundColor: "#FFFFFF",
       });
 
@@ -298,7 +368,7 @@ export default function HomePage() {
     return (
       <main className="min-h-screen bg-[#F3F3F2] text-[#1A1A1A] flex items-center justify-center px-4 py-10">
         <div className="w-full max-w-[440px] rounded-[28px] bg-[#FFFFFF] border border-[#E2E2E0] p-7 sm:p-8 shadow-[0_8px_30px_rgba(26,26,26,0.04)]">
-          {/* 상단 영역: 좌측 배지+로고, 우측 은은하게 스며드는 라인드로잉 일러스트 */}
+          {/* 상단 영역: 좌측 배지+로고, 우측 투명 배경 캐릭터 일러스트 */}
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className="inline-flex items-center rounded-full bg-[#F3F3F2] border border-[#E2E2E0] px-3.5 py-1 text-xs font-semibold tracking-wide text-[#222222] mb-4">
@@ -309,16 +379,16 @@ export default function HomePage() {
                 <img
                   src="/choi-yu-ree-logo.png"
                   alt="최유리"
-                  className="h-11 sm:h-12 w-auto object-contain -ml-3.5 scale-[1.06] origin-left invert mix-blend-multiply select-none"
+                  className="h-11 sm:h-12 w-auto object-contain -ml-3.5 scale-[1.06] origin-left invert contrast-125 select-none"
                 />
               </div>
             </div>
 
-            <div className="w-20 h-20 sm:w-21 sm:h-21 shrink-0 flex items-center justify-center pt-1 overflow-hidden">
+            <div className="w-20 h-20 sm:w-21 sm:h-21 shrink-0 flex items-center justify-center pt-1">
               <img
                 src="/yuree-sketch.png"
                 alt="유리 일러스트"
-                className="w-full h-full object-contain scale-110 contrast-125 opacity-85 mix-blend-multiply select-none"
+                className="w-full h-full object-contain select-none"
               />
             </div>
           </div>
@@ -415,7 +485,7 @@ export default function HomePage() {
               <img
                 src="/choi-yu-ree-logo.png"
                 alt="최유리"
-                className="h-10 sm:h-12 w-auto object-contain invert mix-blend-multiply select-none"
+                className="h-10 sm:h-12 w-auto object-contain invert contrast-125 select-none"
               />
             </div>
           </div>
