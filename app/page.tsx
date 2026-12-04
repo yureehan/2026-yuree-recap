@@ -190,6 +190,25 @@ async function optimizeImageFile(file: File, maxDimension = 900): Promise<string
   }
 }
 
+async function loadImageElement(src: string): Promise<HTMLImageElement> {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = async () => {
+      if (typeof img.decode === "function") {
+        try {
+          await img.decode();
+        } catch {
+          // 디코드 예외 무시
+        }
+      }
+      resolve(img);
+    };
+    img.onerror = () => reject(new Error(`이미지 로드 실패: ${src}`));
+    img.src = src;
+  });
+}
+
 export default function HomePage() {
   const [step, setStep] = useState<"intro" | "recap">("intro");
   const [nickname, setNickname] = useState("");
@@ -334,31 +353,53 @@ export default function HomePage() {
 
   const handleDownload = async () => {
     if (!cardRef.current) return;
+    let cloneContainer: HTMLDivElement | null = null;
+
     try {
       setIsSaving(true);
       setEditingId(null);
-      await new Promise((resolve) => setTimeout(resolve, 150));
+      await new Promise((resolve) => setTimeout(resolve, 120));
 
-      const imgs = Array.from(cardRef.current.querySelectorAll("img"));
+      // 원본 카드를 화면 밖 임시 컨테이너에 복제해 모든 <img>가 확실히 디코드된 상태로 캡처
+      const rect = cardRef.current.getBoundingClientRect();
+      cloneContainer = document.createElement("div");
+      cloneContainer.style.position = "fixed";
+      cloneContainer.style.left = "-99999px";
+      cloneContainer.style.top = "0";
+      cloneContainer.style.width = `${Math.round(rect.width)}px`;
+      cloneContainer.style.backgroundColor = "#FFFFFF";
+      cloneContainer.style.zIndex = "-1";
+
+      const clonedCard = cardRef.current.cloneNode(true) as HTMLDivElement;
+      clonedCard.style.width = `${Math.round(rect.width)}px`;
+      clonedCard.style.boxShadow = "none";
+
+      const clonedImgs = Array.from(clonedCard.querySelectorAll("img"));
       await Promise.all(
-        imgs.map(async (img) => {
-          if (!img.complete) {
-            await new Promise((res) => {
-              img.addEventListener("load", res, { once: true });
-              img.addEventListener("error", res, { once: true });
-            });
-          }
-          if (typeof img.decode === "function") {
-            try {
-              await img.decode();
-            } catch {
-              // 디코드 실패 시에도 캡처 진행
-            }
+        clonedImgs.map(async (img) => {
+          const src = img.getAttribute("src");
+          if (!src) return;
+          try {
+            const loaded = await loadImageElement(src);
+            img.src = loaded.src;
+          } catch {
+            // 실패 시 기존 src 유지
           }
         })
       );
 
-      const dataUrl = await toPng(cardRef.current, {
+      cloneContainer.appendChild(clonedCard);
+      document.body.appendChild(cloneContainer);
+      await new Promise((resolve) => setTimeout(resolve, 80));
+
+      // 첫 호출 워밍업 후 실제 캡처 데이터 생성
+      await toPng(clonedCard, {
+        cacheBust: true,
+        pixelRatio: 2,
+        backgroundColor: "#FFFFFF",
+      });
+
+      const dataUrl = await toPng(clonedCard, {
         cacheBust: true,
         pixelRatio: 2,
         backgroundColor: "#FFFFFF",
@@ -409,6 +450,9 @@ export default function HomePage() {
         "이미지 저장 중 오류가 발생했습니다. Safari 또는 Chrome 브라우저에서 다시 시도해 주세요."
       );
     } finally {
+      if (cloneContainer && cloneContainer.parentNode) {
+        cloneContainer.parentNode.removeChild(cloneContainer);
+      }
       setIsSaving(false);
     }
   };
@@ -585,7 +629,7 @@ export default function HomePage() {
                     )}
                   </div>
 
-                  {/* 하단 중앙 알약(Pill) 태그 — transform 없이 flex 정렬로 잔상 원천 차단 */}
+                  {/* 하단 중앙 알약(Pill) 태그 */}
                   <div className="absolute bottom-0 inset-x-0 z-10 flex justify-center pointer-events-none">
                     <div className="rounded-full bg-[#FFFFFF] border border-[#222222] px-2.5 sm:px-3 py-[2px] text-[9px] sm:text-[10.5px] font-semibold text-[#1A1A1A] whitespace-nowrap leading-tight">
                       {item.tag}
