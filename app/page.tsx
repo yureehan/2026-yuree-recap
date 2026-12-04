@@ -360,7 +360,6 @@ export default function HomePage() {
       setEditingId(null);
       await new Promise((resolve) => setTimeout(resolve, 120));
 
-      // 원본 카드를 화면 밖 임시 컨테이너에 복제해 모든 <img>가 확실히 디코드된 상태로 캡처
       const rect = cardRef.current.getBoundingClientRect();
       cloneContainer = document.createElement("div");
       cloneContainer.style.position = "fixed";
@@ -392,7 +391,6 @@ export default function HomePage() {
       document.body.appendChild(cloneContainer);
       await new Promise((resolve) => setTimeout(resolve, 80));
 
-      // 첫 호출 워밍업 후 실제 캡처 데이터 생성
       await toPng(clonedCard, {
         cacheBust: true,
         pixelRatio: 2,
@@ -631,7 +629,7 @@ export default function HomePage() {
 
                   {/* 하단 중앙 알약(Pill) 태그 */}
                   <div className="absolute bottom-0 inset-x-0 z-10 flex justify-center pointer-events-none">
-                    <div className="rounded-full bg-[#FFFFFF] border border-[#222222] px-2.5 sm:px-3 py-[2px] text-[9px] sm:text-[10.5px] font-semibold text-[#1A1A1A] whitespace-nowrap leading-tight">
+                    <div className="rounded-full bg-[#FFFFFF] border border-[#222222] px-2.5 sm:px-3 py-[2px] text-[9px] sm:text-[10.5px] font-bold tracking-[-0.01em] text-[#1A1A1A] whitespace-nowrap leading-tight">
                       {item.tag}
                     </div>
                   </div>
